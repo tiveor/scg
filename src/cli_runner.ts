@@ -2,7 +2,11 @@ import fs from 'fs';
 import path from 'path';
 import { TemplateBuilder } from './template_builder.js';
 import { Scaffold } from './scaffold.js';
-import { loadManifest, RESERVED_FLAGS, type GeneratorManifest } from './manifest.js';
+import {
+  loadManifest,
+  RESERVED_FLAGS,
+  type GeneratorManifest
+} from './manifest.js';
 import {
   listGenerators,
   resolveGenerator,
@@ -12,6 +16,7 @@ import { resolveInputs } from './inputs.js';
 import { PromptCancelledError, type Prompter } from './prompter.js';
 import { formatResult } from './output.js';
 import { serveStdio } from './mcp.js';
+import { writeAgentsFiles } from './agents.js';
 import {
   engineFromExtension,
   knownTemplateExtensions
@@ -53,6 +58,7 @@ Commands:
   generate                 Generate files from a scaffold manifest path
   render <template>        Render a single template file
   mcp                      Serve the generators to AI agents over MCP (stdio)
+  agents [generator...]    Tell AI agents about the generators in AGENTS.md / CLAUDE.md
 
 Options for new and generate:
   --<input>=<value>        Value for a generator input (e.g. --name=Button --withTest=false)
@@ -61,6 +67,12 @@ Options for new and generate:
   --dry-run                Preview without writing files
   --force                  Overwrite existing files that differ from the templates
   --manifest=<path>        Manifest for generate (default: scaffold.json)
+
+Options for agents:
+  --all                    Also document the built-in packs
+  --file=<path,...>        Files to update (default: existing AGENTS.md and CLAUDE.md, or AGENTS.md)
+  --check                  Exit with 1 if the files are out of date (for CI)
+  --dry-run                Show what would change without writing
 
 Options for render:
   --data=<json>            JSON data for the template
@@ -75,6 +87,7 @@ Examples:
   scg generate --manifest=scaffold.json --vars=name=Button
   scg render template.ejs --data='{"name": "World"}'
   claude mcp add scg -- npx -y @tiveor/scg mcp
+  scg agents
 `;
 
 /** @internal Parses `--key=value` flags. */
@@ -185,13 +198,16 @@ async function cmdNew(args: string[], io: CliIO, env: CliEnv): Promise<number> {
     return 1;
   }
 
-  const interactive = env.interactive && flags['yes'] !== true && !!env.prompter;
+  const interactive =
+    env.interactive && flags['yes'] !== true && !!env.prompter;
   let name = positionals[0];
   if (!name) {
     const available = listGenerators().filter((g) => !g.overridden);
     if (!interactive) {
       io.error('Usage: scg new <generator> [value] [--<input>=<value>...]');
-      io.error(`Available generators: ${available.map((g) => g.name).join(', ')}`);
+      io.error(
+        `Available generators: ${available.map((g) => g.name).join(', ')}`
+      );
       return 1;
     }
     name = await env.prompter!.select({
@@ -211,13 +227,50 @@ async function cmdNew(args: string[], io: CliIO, env: CliEnv): Promise<number> {
   return runScaffold(manifest, variables, flags, io, env);
 }
 
+function cmdAgents(args: string[], io: CliIO): number {
+  const { positionals, flags } = parseArgs(args.slice(1));
+  const check = flags['check'] === true;
+  const files =
+    typeof flags['file'] === 'string'
+      ? flags['file']
+          .split(',')
+          .map((f) => f.trim())
+          .filter(Boolean)
+      : undefined;
+
+  const results = writeAgentsFiles({
+    generators: positionals,
+    all: flags['all'] === true,
+    files,
+    dryRun: check || flags['dry-run'] === true
+  });
+
+  const verb = check || flags['dry-run'] === true ? 'would be ' : '';
+  for (const { file, status } of results) {
+    io.log(
+      status === 'unchanged'
+        ? `= ${file} is up to date`
+        : `✔ ${file} ${verb}${status}`
+    );
+  }
+  if (check && results.some((r) => r.status !== 'unchanged')) {
+    io.error('Agent instructions are out of date. Run: scg agents');
+    return 1;
+  }
+  return 0;
+}
+
 function cmdList(io: CliIO): number {
   const generators = listGenerators();
   const width = Math.max(...generators.map((g) => g.name.length)) + 2;
   for (const source of ['project', 'built-in'] as const) {
     const group = generators.filter((g) => g.source === source);
     if (group.length === 0) continue;
-    io.log(source === 'project' ? `Project (${PROJECT_GENERATORS_DIR}/):` : 'Built-in:');
+    io.log(
+      source === 'project'
+        ? `Project (${PROJECT_GENERATORS_DIR}/):`
+        : 'Built-in:'
+    );
     for (const g of group) {
       const note = g.overridden ? ' (overridden by project)' : '';
       io.log(`  ${g.name.padEnd(width)}${g.description ?? ''}${note}`);
@@ -370,6 +423,8 @@ export async function runCli(
       case 'mcp':
         await serveStdio();
         return 0;
+      case 'agents':
+        return cmdAgents(args, io);
       case '--help':
       case '-h':
       case undefined:

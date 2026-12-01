@@ -62,3 +62,10 @@ export type {
   JsonSchema,
   McpServerOptions
 } from './mcp.js';
+export {
+  writeAgentsFiles,
+  renderAgentsSection,
+  upsertSection,
+  AGENT_FILES
+} from './agents.js';
+export type { AgentsOptions, AgentsFileResult } from './agents.js';

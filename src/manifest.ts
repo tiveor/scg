@@ -4,7 +4,12 @@ import { isCaseModifier, CASE_MODIFIERS } from './casing.js';
 import type { ScaffoldOptions } from './scaffold.js';
 
 /** Kind of value a prompt collects. */
-export type PromptType = 'text' | 'confirm' | 'select' | 'multiselect' | 'number';
+export type PromptType =
+  | 'text'
+  | 'confirm'
+  | 'select'
+  | 'multiselect'
+  | 'number';
 
 /** One input a generator asks for. */
 export interface PromptDefinition {
@@ -59,12 +64,11 @@ export const PATH_TOKEN = /\{\{\s*([A-Za-z_$][\w$]*)(?::([A-Za-z]+))?\s*\}\}/g;
 
 /** Thrown when a manifest is invalid. `problems` lists every issue found. */
 export class ManifestError extends Error {
-  constructor(
-    source: string,
-    public readonly problems: string[]
-  ) {
+  constructor(source: string, public readonly problems: string[]) {
     super(
-      `Invalid manifest ${source}:\n${problems.map((p) => `  - ${p}`).join('\n')}`
+      `Invalid manifest ${source}:\n${problems
+        .map((p) => `  - ${p}`)
+        .join('\n')}`
     );
     this.name = 'ManifestError';
   }
@@ -80,7 +84,10 @@ const isObject = (value: unknown): value is Record<string, unknown> =>
  * @param raw - The parsed JSON value
  * @param source - Where the manifest came from, used in error messages
  */
-export function validateManifest(raw: unknown, source: string): GeneratorManifest {
+export function validateManifest(
+  raw: unknown,
+  source: string
+): GeneratorManifest {
   const problems: string[] = [];
   if (!isObject(raw)) {
     throw new ManifestError(source, ['the manifest must be a JSON object']);
@@ -173,7 +180,9 @@ function validatePrompts(
 
     const name = prompt.name;
     if (typeof name !== 'string' || !IDENTIFIER.test(name)) {
-      problems.push(`${at}.name: must be an identifier (letters, digits, _ or $)`);
+      problems.push(
+        `${at}.name: must be an identifier (letters, digits, _ or $)`
+      );
     } else if (RESERVED_FLAGS.includes(name)) {
       problems.push(`${at}.name: "${name}" is reserved for a CLI flag`);
     } else if (seen.has(name)) {
@@ -196,7 +205,9 @@ function validatePrompts(
         choices.length === 0 ||
         !choices.every((c) => typeof c === 'string')
       ) {
-        problems.push(`${at}.choices: required for type "${type}" (array of strings)`);
+        problems.push(
+          `${at}.choices: required for type "${type}" (array of strings)`
+        );
       } else if (
         type === 'select' &&
         prompt.default !== undefined &&
@@ -238,7 +249,9 @@ function checkPathTokens(value: string, at: string, problems: string[]): void {
     const modifier = match[2];
     if (modifier && !isCaseModifier(modifier)) {
       problems.push(
-        `${at}: unknown modifier "${modifier}" (use ${CASE_MODIFIERS.join(', ')})`
+        `${at}: unknown modifier "${modifier}" (use ${CASE_MODIFIERS.join(
+          ', '
+        )})`
       );
     }
   }
@@ -271,4 +284,17 @@ export function loadManifest(manifestPath: string): GeneratorManifest {
     ...manifest,
     templateDir: path.resolve(manifestDir, manifest.templateDir)
   };
+}
+
+/**
+ * Lists the output paths a manifest can create (`outputDir` + `output`
+ * patterns, unrendered) with their `when` condition.
+ */
+export function outputPatterns(
+  manifest: GeneratorManifest
+): { path: string; when?: string }[] {
+  return manifest.structure.map((file) => ({
+    path: path.posix.join(manifest.outputDir, file.output),
+    ...(file.when ? { when: file.when } : {})
+  }));
 }

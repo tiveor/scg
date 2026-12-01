@@ -35,14 +35,21 @@ export class MissingInputError extends Error {
   }
 }
 
-function placeholder(prompt: PromptDefinition): string {
+/** Placeholder for a prompt's value in usage text: `text`, `true|false`, `a|b`. */
+export function placeholder(prompt: PromptDefinition): string {
   if (prompt.choices) return prompt.choices.join('|');
   return prompt.type === 'confirm' ? 'true|false' : prompt.type;
 }
 
-function invalid(prompt: PromptDefinition, raw: unknown, expected: string): Error {
+function invalid(
+  prompt: PromptDefinition,
+  raw: unknown,
+  expected: string
+): Error {
   return new Error(
-    `Invalid value for --${prompt.name}: ${JSON.stringify(raw)}. Expected ${expected}.`
+    `Invalid value for --${prompt.name}: ${JSON.stringify(
+      raw
+    )}. Expected ${expected}.`
   );
 }
 
@@ -104,7 +111,10 @@ export function coerce(prompt: PromptDefinition, raw: unknown): unknown {
 }
 
 /** Returns a validation message for a value typed interactively, or `undefined`. */
-function validateTyped(prompt: PromptDefinition, value: string): string | undefined {
+function validateTyped(
+  prompt: PromptDefinition,
+  value: string
+): string | undefined {
   if (value === '') {
     return prompt.required ? 'Required' : undefined;
   }
@@ -138,7 +148,9 @@ async function ask(
       return prompter.multiselect({
         message,
         options: prompt.choices ?? [],
-        initialValues: Array.isArray(fallback) ? fallback.map(String) : undefined
+        initialValues: Array.isArray(fallback)
+          ? fallback.map(String)
+          : undefined
       });
     default: {
       const answer = await prompter.text({

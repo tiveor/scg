@@ -5,6 +5,7 @@ import type { Readable, Writable } from 'stream';
 import { Scaffold } from './scaffold.js';
 import {
   loadManifest,
+  outputPatterns,
   type GeneratorManifest,
   type PromptDefinition
 } from './manifest.js';
@@ -142,10 +143,9 @@ export function toolDescription(
   info: GeneratorInfo,
   manifest: GeneratorManifest
 ): string {
-  const files = manifest.structure.map((file) => {
-    const output = path.posix.join(manifest.outputDir, file.output);
-    return file.when ? `${output} (when ${file.when})` : output;
-  });
+  const files = outputPatterns(manifest).map((f) =>
+    f.when ? `${f.path} (when ${f.when})` : f.path
+  );
   const lines = [
     manifest.description ?? info.description ?? `Run the ${info.name} generator`
   ];
