@@ -9,7 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - `scg mcp`: MCP server over stdio that exposes every generator (project and built-in) as a tool, `generate_<name>`, with a JSON Schema derived from its prompts and a description of the files it creates. Calls resolve inputs like `scg new --yes`; missing or invalid input is returned as a tool error. Supports `dry-run` and `force`. No new dependencies.
-- Library exports: `createMcpServer`, `serveStdio`, `generatorTools`, `runGeneratorTool`, `inputSchema`, `toolName`.
+- `scg agents [generator...]`: writes a section into `AGENTS.md` / `CLAUDE.md` with the command, inputs and files of each generator, so agents run them instead of hand-writing boilerplate. Replaces only its own marked section; `--check` fails in CI when it is out of date; `--all`, `--file=`, `--dry-run`.
+- Library exports: `writeAgentsFiles`, `renderAgentsSection`, `upsertSection`, `createMcpServer`, `serveStdio`, `generatorTools`, `runGeneratorTool`, `inputSchema`, `toolName`.
 
 ## [0.7.0] - 2026-11-26
 
