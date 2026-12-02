@@ -79,6 +79,18 @@ What the agent gets:
 
 The server runs in the client's working directory (your project) and writes only protocol messages to stdout.
 
+### Tell agents about your generators
+
+Agents that don't use MCP still read `AGENTS.md` or `CLAUDE.md`. `scg agents` writes a section there with the exact command, inputs and files of each project generator, so the agent runs the generator instead of guessing your structure:
+
+```bash
+npx @tiveor/scg agents                    # every generator in .scg/
+npx @tiveor/scg agents react-component    # or the ones you name (built-ins too)
+npx @tiveor/scg agents --check            # in CI: fail if the section is out of date
+```
+
+It updates `AGENTS.md` and `CLAUDE.md` when they exist (or creates `AGENTS.md`; choose with `--file=`). Only the part between `<!-- scg:start -->` and `<!-- scg:end -->` is replaced; the rest of the file is yours.
+
 ## API Reference
 
 Full API documentation is available via TypeDoc:
@@ -308,6 +320,9 @@ npx @tiveor/scg render template.ejs --data='{"name":"World"}' --output=output.ht
 
 # Serve the generators to AI agents over MCP (stdio)
 npx @tiveor/scg mcp
+
+# Document the generators for AI agents in AGENTS.md / CLAUDE.md
+npx @tiveor/scg agents
 ```
 
 Exit codes: `0` success, `1` error (missing input, invalid value, unknown generator), `130` cancelled with Ctrl+C (nothing is written).
