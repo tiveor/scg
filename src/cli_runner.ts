@@ -229,6 +229,10 @@ async function cmdNew(args: string[], io: CliIO, env: CliEnv): Promise<number> {
 
 function cmdAgents(args: string[], io: CliIO): number {
   const { positionals, flags } = parseArgs(args.slice(1));
+  if (flags['file'] === true) {
+    io.error('--file needs a value: --file=<path,...>');
+    return 1;
+  }
   const check = flags['check'] === true;
   const files =
     typeof flags['file'] === 'string'
@@ -254,7 +258,8 @@ function cmdAgents(args: string[], io: CliIO): number {
     );
   }
   if (check && results.some((r) => r.status !== 'unchanged')) {
-    io.error('Agent instructions are out of date. Run: scg agents');
+    const rerun = args.filter((a) => a !== '--check').join(' ');
+    io.error(`Agent instructions are out of date. Run: scg ${rerun}`);
     return 1;
   }
   return 0;

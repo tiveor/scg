@@ -37,6 +37,7 @@ export class MissingInputError extends Error {
 
 /** Placeholder for a prompt's value in usage text: `text`, `true|false`, `a|b`. */
 export function placeholder(prompt: PromptDefinition): string {
+  if (prompt.type === 'multiselect') return `${prompt.choices?.join('|')},...`;
   if (prompt.choices) return prompt.choices.join('|');
   return prompt.type === 'confirm' ? 'true|false' : prompt.type;
 }
